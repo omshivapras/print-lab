@@ -1,0 +1,168 @@
+{
+  "info": {
+    "name": "Alt Print API",
+    "description": "Complete API collection for Alt Print backend.\nSet {{base_url}} = http://localhost:8000\nSet {{token}} after login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url",  "value": "http://localhost:8000" },
+    { "key": "token",     "value": "YOUR_JWT_ACCESS_TOKEN" },
+    { "key": "shop_id",   "value": "SHOP123" },
+    { "key": "order_id",  "value": "" },
+    { "key": "file_id",   "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        { "name": "Health Check", "request": { "method": "GET", "url": "{{base_url}}/health" } }
+      ]
+    },
+    {
+      "name": "System (Public)",
+      "item": [
+        { "name": "Get System Config",    "request": { "method": "GET", "url": "{{base_url}}/api/v1/system/config" } },
+        { "name": "Get Active Features",  "request": { "method": "GET", "url": "{{base_url}}/api/v1/system/active-features?shop_id={{shop_id}}" } }
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/auth/register",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"full_name\": \"Ravi Kumar\",\n  \"email\": \"ravi@example.com\",\n  \"phone_number\": \"+919876543210\",\n  \"password\": \"SecurePass@123\",\n  \"address\": \"123 MG Road, Bengaluru\",\n  \"latitude\": 12.9716,\n  \"longitude\": 77.5946\n}" }
+          }
+        },
+        {
+          "name": "Login",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/auth/login",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"ravi@example.com\",\n  \"password\": \"SecurePass@123\"\n}" }
+          }
+        },
+        {
+          "name": "Get My Profile",
+          "request": {
+            "method": "GET", "url": "{{base_url}}/api/v1/auth/me",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }]
+          }
+        },
+        {
+          "name": "Refresh Token",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/auth/refresh",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"YOUR_REFRESH_TOKEN\"\n}" }
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/auth/logout",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{token}}" },
+              { "key": "Content-Type",  "value": "application/json" }
+            ],
+            "body": { "mode": "raw", "raw": "{\n  \"refresh_token\": \"YOUR_REFRESH_TOKEN\"\n}" }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Files",
+      "item": [
+        {
+          "name": "Upload Files",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/files/upload",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "shop_id", "value": "{{shop_id}}", "type": "text" },
+                { "key": "files",   "type": "file", "src": [] },
+                { "key": "customizations", "value": "[{\"print_type\":\"black_white\",\"copies\":2,\"print_side\":\"single\",\"spiral_binding\":false,\"paper_size\":\"A4\"}]", "type": "text" }
+              ]
+            }
+          }
+        },
+        { "name": "List My Files", "request": { "method": "GET", "url": "{{base_url}}/api/v1/files/my-files", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Get File Info", "request": { "method": "GET", "url": "{{base_url}}/api/v1/files/{{file_id}}", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+      ]
+    },
+    {
+      "name": "Orders",
+      "item": [
+        {
+          "name": "Price Estimate",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/orders/price-estimate",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"shop_id\": \"{{shop_id}}\",\n  \"files\": [{\"print_type\": \"black_white\", \"copies\": 2, \"print_side\": \"single\", \"paper_size\": \"A4\"}],\n  \"page_counts\": [10],\n  \"delivery_type\": \"pickup\",\n  \"delivery_distance_km\": 0\n}" }
+          }
+        },
+        {
+          "name": "Create Order",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/orders/",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"shop_id\": \"{{shop_id}}\",\n  \"file_ids\": [\"{{file_id}}\"],\n  \"delivery_type\": \"home_delivery\",\n  \"delivery_address\": \"456 Brigade Road, Bengaluru\",\n  \"delivery_latitude\": 12.9730,\n  \"delivery_longitude\": 77.6075\n}" }
+          }
+        },
+        { "name": "Get Order Status", "request": { "method": "GET",  "url": "{{base_url}}/api/v1/orders/{{order_id}}", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "List My Orders",   "request": { "method": "GET",  "url": "{{base_url}}/api/v1/orders/my-orders",    "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Cancel Order",     "request": { "method": "POST", "url": "{{base_url}}/api/v1/orders/{{order_id}}/cancel", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+      ]
+    },
+    {
+      "name": "Payments",
+      "item": [
+        {
+          "name": "Create Payment",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/payments/create",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"order_id\": \"{{order_id}}\"\n}" }
+          }
+        },
+        {
+          "name": "Verify Payment",
+          "request": {
+            "method": "POST", "url": "{{base_url}}/api/v1/payments/verify",
+            "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"razorpay_order_id\": \"order_xxx\",\n  \"razorpay_payment_id\": \"pay_xxx\",\n  \"razorpay_signature\": \"sig_xxx\",\n  \"order_id\": \"{{order_id}}\"\n}" }
+          }
+        },
+        { "name": "My Payments", "request": { "method": "GET", "url": "{{base_url}}/api/v1/payments/my-payments", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+      ]
+    },
+    {
+      "name": "Super Admin",
+      "item": [
+        { "name": "App Shutdown",      "request": { "method": "POST", "url": "{{base_url}}/api/v1/admin/super/app/shutdown",   "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"enabled\": false,\n  \"reason\": \"Emergency maintenance\"\n}" } } },
+        { "name": "Toggle Maintenance","request": { "method": "POST", "url": "{{base_url}}/api/v1/admin/super/maintenance",    "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"enabled\": true,\n  \"reason\": \"Scheduled maintenance\"\n}" } } },
+        { "name": "Emergency Lock",    "request": { "method": "POST", "url": "{{base_url}}/api/v1/admin/super/emergency-lock", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"locked\": true,\n  \"reason\": \"Security incident\"\n}" } } },
+        { "name": "Global Toggle",     "request": { "method": "POST", "url": "{{base_url}}/api/v1/admin/super/toggle",         "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"field\": \"payments_enabled\",\n  \"enabled\": false\n}" } } },
+        { "name": "Set Feature Flag",  "request": { "method": "POST", "url": "{{base_url}}/api/v1/admin/super/flags",          "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"feature_name\": \"color_print\",\n  \"enabled\": false,\n  \"scope\": \"global\",\n  \"description\": \"Disabled globally for maintenance\"\n}" } } },
+        { "name": "System Status",     "request": { "method": "GET",  "url": "{{base_url}}/api/v1/admin/super/status",         "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Analytics",         "request": { "method": "GET",  "url": "{{base_url}}/api/v1/admin/super/analytics",      "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Audit Logs",        "request": { "method": "GET",  "url": "{{base_url}}/api/v1/admin/super/audit-logs",     "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+      ]
+    },
+    {
+      "name": "Shop Admin",
+      "item": [
+        { "name": "Get Shop Config",         "request": { "method": "GET",   "url": "{{base_url}}/api/v1/admin/shop/{{shop_id}}/config",          "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Update Shop Config",      "request": { "method": "PATCH", "url": "{{base_url}}/api/v1/admin/shop/{{shop_id}}/config",          "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }, { "key": "Content-Type", "value": "application/json" }], "body": { "mode": "raw", "raw": "{\n  \"bw_print_enabled\": false,\n  \"delivery_enabled\": true\n}" } } },
+        { "name": "Disable B&W Printing",   "request": { "method": "POST",  "url": "{{base_url}}/api/v1/admin/shop/{{shop_id}}/quick/disable-bw",       "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Disable Color Printing", "request": { "method": "POST",  "url": "{{base_url}}/api/v1/admin/shop/{{shop_id}}/quick/disable-color",    "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Disable Delivery",       "request": { "method": "POST",  "url": "{{base_url}}/api/v1/admin/shop/{{shop_id}}/quick/disable-delivery", "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } },
+        { "name": "Shop Orders",            "request": { "method": "GET",   "url": "{{base_url}}/api/v1/admin/shop/{{shop_id}}/orders",                 "header": [{ "key": "Authorization", "value": "Bearer {{token}}" }] } }
+      ]
+    }
+  ]
+}

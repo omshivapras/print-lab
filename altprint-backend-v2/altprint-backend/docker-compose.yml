@@ -1,0 +1,139 @@
+version: "3.9"
+
+# ╔══════════════════════════════════════════════════════════════╗
+# ║         Alt Print – Docker Compose                           ║
+# ║  Dev:   docker-compose --profile dev up                      ║
+# ║  Prod:  docker-compose up -d                                 ║
+# ╚══════════════════════════════════════════════════════════════╝
+
+services:
+
+  # ── FastAPI Backend ───────────────────────────────────────────────────────
+  api:
+    build: .
+    container_name: altprint_api
+    restart: unless-stopped
+    ports:
+      - "8000:8000"
+    env_file: .env
+    environment:
+      MONGODB_URL: mongodb://altprint:altprint_pass@mongo:27017/altprint?authSource=admin
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    volumes:
+      - ./app:/app/app    # hot reload in dev
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+
+  # ── Celery Worker ─────────────────────────────────────────────────────────
+  celery_worker:
+    build: .
+    container_name: altprint_celery_worker
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      MONGODB_URL: mongodb://altprint:altprint_pass@mongo:27017/altprint?authSource=admin
+      REDIS_URL: redis://redis:6379/0
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      - mongo
+      - redis
+    command: celery -A app.workers.celery_app worker --loglevel=info --concurrency=4 -Q default
+
+  # ── Celery Beat (scheduler) ───────────────────────────────────────────────
+  celery_beat:
+    build: .
+    container_name: altprint_celery_beat
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CELERY_BROKER_URL: redis://redis:6379/1
+      CELERY_RESULT_BACKEND: redis://redis:6379/2
+    depends_on:
+      - redis
+    command: celery -A app.workers.celery_app beat --loglevel=info --scheduler celery.beat:PersistentScheduler
+
+  # ── MongoDB ───────────────────────────────────────────────────────────────
+  mongo:
+    image: mongo:7.0
+    container_name: altprint_mongo
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: altprint
+      MONGO_INITDB_ROOT_PASSWORD: altprint_pass
+      MONGO_INITDB_DATABASE: altprint
+    volumes:
+      - mongo_data:/data/db
+      - ./scripts/mongo-init.js:/docker-entrypoint-initdb.d/mongo-init.js:ro
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: echo 'db.runCommand("ping").ok' | mongosh localhost:27017/test --quiet
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Redis ─────────────────────────────────────────────────────────────────
+  redis:
+    image: redis:7.2-alpine
+    container_name: altprint_redis
+    restart: unless-stopped
+    command: >
+      redis-server
+      --maxmemory 256mb
+      --maxmemory-policy allkeys-lru
+      --save 60 1
+      --appendonly yes
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # ── Nginx (reverse proxy) ─────────────────────────────────────────────────
+  nginx:
+    image: nginx:alpine
+    container_name: altprint_nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/ssl:/etc/nginx/ssl:ro
+    depends_on:
+      - api
+    profiles: ["prod"]
+
+  # ── Mongo Express (dev DB browser) ────────────────────────────────────────
+  mongo_express:
+    image: mongo-express:latest
+    container_name: altprint_mongoexpress
+    restart: unless-stopped
+    ports:
+      - "8081:8081"
+    environment:
+      ME_CONFIG_MONGODB_ADMINUSERNAME: altprint
+      ME_CONFIG_MONGODB_ADMINPASSWORD: altprint_pass
+      ME_CONFIG_MONGODB_URL: mongodb://altprint:altprint_pass@mongo:27017/
+      ME_CONFIG_BASICAUTH_USERNAME: admin
+      ME_CONFIG_BASICAUTH_PASSWORD: admin123
+    depends_on:
+      - mongo
+    profiles: ["dev"]
+
+volumes:
+  mongo_data:
+    driver: local
+  redis_data:
+    driver: local
